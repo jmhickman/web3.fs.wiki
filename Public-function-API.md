@@ -2,6 +2,8 @@
 
 ### `logRPCResult`
 
+**Signature**: `Result<Root,Web3Error> -> Result<Root,Web3Error>`
+
 Emits a console `printfn` from a `Result<RPCResponse.Root, Web3Error>` with either the value of a `RPCResponse.Result` or an RPC error, expressed as a Web3Error type.
 
 ```fsharp
@@ -76,4 +78,44 @@ RPC Error:
 HttpClientError
   "One or more errors occurred. (No connection could be made because the target machine actively refused it. (127.0.0.1:1248))"
 
+```
+
+### `monitorTransaction`
+
+**Signature:** `Monitor -> Result<EthTransactionHash,Web3Error> -> Result<CallResponses,Web3Error>`
+
+Uses a `Monitor` (`EthTransactionHash -> Result<CallResponses,Web3Error>`) to emit a Result. Intended to be piped from `makeEthTxn` to both log the status of a pending transaction and convert from the `RPCResponse` type to the user-oriented `CallResponses` type. 
+
+The monitor will continue to silently poll the RPC every 15 seconds by default until the transaction succeeds, fails, or the program is terminated. The timing can only be modified by changing the value of `Async.Sleep` in `callLoop` in `ReceiptManager.fs`.
+
+```fsharp
+// create a monitor
+let monitor: Monitor = createReceiptMonitor web3c
+
+makeEthTxn web3c constants deployedContract "someFunction" [] "0"
+|> monitorTransaction monitor
+|> ignore
+```
+yields
+
+```
+Beginning monitoring of transaction "0x765bff94b73cd6eb0d676662b86d80b5f8caef1abc678f8380dacb7020259939"
+Transaction receipt: { blockHash =
+   "0xb8a33e7e116346b173853411eda2521f2cb11d3bbbd3ed726be6c333950b02fb"
+  blockNumber = "0x9ee7da"
+  contractAddress = Some "0x1a4bbe1d61b88c883a110d78105d98d683871c74"
+  cumulativeGasUsed = "0xa8838a"
+  effectiveGasPrice = "0x3b9aca09"
+  from = "0x2268b96e204379ee8366505c344ebe5cc34d3a46"
+  gasUsed = "0x119239"
+  logs = []
+  logsBloom =
+   "0x00000000000000000000000000000000000000000000000000000000000000000000000000000<SNIP>"
+  status = "0x1"
+  toAddr = "null"
+  transactionHash =
+   "0x765bff94b73cd6eb0d676662b86d80b5f8caef1abc678f8380dacb7020259939"
+  transactionIndex = "0x35"
+  tType = "0x2"
+  isNull = false }
 ```
