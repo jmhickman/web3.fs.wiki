@@ -360,3 +360,13 @@ This is an important distinction; because of the concessions made to numeric typ
 returnOutputAsEVMDatatypes contract someFunction1 "0x0000000000000000000000005B38Da6a701c568545dCfcB03FcB875f56beddC40000000000000000000000005B38Da6a701c568545dCfcB03FcB875f56beddC4"
 // AddressArraySz ["0x5B38Da6a701c568545dCfcB03FcB875f56beddC4"; "0x5B38Da6a701c568545dCfcB03FcB875f56beddC4"]
 ```
+
+### `createDefaultConstants`
+
+**Signature:** `string -> ContractConstants`
+
+This function is a shorthand way to generate a `ContractConstants` record, requiring only the address used as the 'from' in many Ethereum calls. The rest of the `ContractConstants` fields can be modified with the usual `with` keyword. The function was signatured this way in order to keep the invocation brief. Please see the `ContractConstants` type entry for more information.
+
+```fsharp 
+let constants = createDefaultConstants "0x2268b96e204379ee8366505c344ebe5cc34d3a46"
+```
