@@ -281,3 +281,21 @@ might yield
 ```
 Call successful, got: "0x0000000000000000000000002268b96e204379ee8366505c344ebe5cc34d3a46"
 ```
+
+### 'deployEthContract`
+
+**Signature:** `Web3Connection -> ContractConstants -> UndeployedContract -> Result<EthTransactionHash,Web3Error>`
+
+This function performs a customized `eth_sendTransaction` used to deploy a contract's bytecode to Ethereum. As the `UndeployedContract` contains nearly all of the information required, only the Web3Connection and any constants applied are necessary to complete the transaction.
+
+If multiple contracts are to be deployed to the same network, a sensible partial application could be
+
+`let deployer = deployEthContract web3c constants`
+
+```fsharp
+// Demonstrated as a piped flow from `prepareUndeployedContract`
+prepareUndeployedContract keccakDigest testContractBytecode None RINKEBY testContractABI
+|> Result.bind deployer
+|> monitorTransaction monitor
+|> ignore
+```
