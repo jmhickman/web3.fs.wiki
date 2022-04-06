@@ -337,4 +337,17 @@ match boundsCheck EVMUint16 someInput with
 //false
 ```
 
-### 
+### `unwrapEVMValue`
+
+**Signature:** `EVMDatatype -> string`
+
+This function is a convenience for unwrapping EVMDatatype values from Web3.fs' internal representation into a string that can be used elsewhere. All array types come back as a single string concatenated by commas. This could be used as the input to a Json serializer, split into new Lists, etc.
+
+```fsharp
+Address "0xe5c511f44de51360941ec26eaa6f137aa214d837" |> unwrapEVMValue
+// "0xe5c511f44de51360941ec26eaa6f137aa214d837"
+```
+
+### `returnOutputAsEVMDatatypes`
+
+**Signature:** `DeployedContract -> FunctionIndicator -> string -> EVMDatatype list`
