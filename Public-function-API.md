@@ -4,7 +4,7 @@
 
 **Signature**: `Result<Root,Web3Error> -> Result<Root,Web3Error>`
 
-Emits a console `printfn` from a `Result<RPCResponse.Root, Web3Error>` with either the value of a `RPCResponse.Result` or an RPC error, expressed as a Web3Error type.
+Emits a console `printfn` from a `Result<RPCResponse.Root, Web3Error>` with either the value of a `RPCResponse.Result` or an RPC error, expressed as a Web3Error type. Intended to be used with `makeEthRPCCall`, as the other call functions incorporate their own logging or have their own pipeline connectors.
 
 ```fsharp
 makeEthRPCCall web3c EthMethod.GetBlockByNumber ["0x9F6B7A"; "false"] 
@@ -172,5 +172,112 @@ let testContractBytecode =
 // RINKEBY and ETH constants are already defined. Otherwise, use a hexadecimal chainId, "0x02" or similar. Constructor
 // arguments if present should be [EVMDatatype] |> Some
 let contract = prepareUndeployedContract keccakDigest testContractBytecode None RINKEBY testContractABI
+```
 
+# RPCConnector
+
+### `createWeb3Connection`  
+                                                  
+**Signature:** `string -> string -> Web3Connection`
+
+`type Web3Connection = HttpRPCMessage -> Result<RPCResponse.Root, Web3Error>`
+
+A partial application used to set up a connection to an Ethereum RPC node. No Http connection is created immediately upon invocation; instead, a MailboxProcessor is initialized with a `PostAndReply` channel and waits for an `HttpRPCMessage` to arrive in its mailbox. The message is then used to build the Http request, which is then sent to the RPC.
+
+It is convenient to use the web3 connection application as part of a larger partial application with `makeEthCall` or `makeEthTxn` etc.
+
+```fsharp
+// RPC and JSON-RPC version, typically '2.0'
+let web3c = createWeb3Connection "http://127.0.0.1:1248" "2.0"
+```
+
+### `makeEthRPCCall`
+
+**Signature:** `Web3Connection -> EthMethod -> string list -> Result<Root,Web3Error>`
+
+This function is used to handle most of the `eth_` JSON-RPC callspace. While the filter and subscription functions are not yet supported, most others are. Functions that will be deprecated on the merge of Ethereum 1.0 and 2.0 have been dropped, though they can be manually constructed by crafting HttpRPCMessage records and using with with a Web3Connection. Please see Types.fs in the "Eth Method Types" and "Eth Parameter Types" sections for a list of the supported `eth_` calls. 
+
+`EthMethod` is used to signal which call to perform, and the `string list` is passed in as the set of arguments required from some calls. Constants are supplied for "latest", "earliest" and "pending".
+
+It is convenient to partially apply this function with the `Web3Connection`, or even along with a specific call, if it is frequently used.
+
+```fsharp
+makeEthRPCCall web3c EthMethod.GasPrice [] 
+|> logRPCResult
+|> ignore
+
+makeEthRPCCall web3c EthMethod.GetBalance ["0x2268b96e204379ee8366505c344ebe5cc34d3a46"; LATEST]
+|> logRPCResult
+|> ignore
+
+let callRPC = makeEthRPCCall web3c
+let getAddresses = callRPC EthMethod.Accounts[]
+```
+
+### `makeEthTxn`
+
+**Signature:** `Web3Connection -> ContractConstants -> DeployedContract -> FunctionIndicator -> EVMDatatype list -> string -> Result<EthTransactionHash,Web3Error>`
+
+This function performs the `eth_sendTransaction` call on the RPC node. As a result, a transaction hash will be returned from the Ethereum network, which will evolve into a receipt once the transaction has been included in a block. This process can be monitored using `monitorTransaction`.
+
+This function uses the `ContractConstants` record to provide defaults for several common arguments to Ethereum calls, such as the `from` address, gas parameters, etc. Please see the `ContractConstants` entry for more information.
+
+A `FunctionIndicator` is used to perform a lookup at the time the call is assembled to determine the function to be called on the deployed contract. `findFunction` will return such an indicator, or it can be supplied in-place with the cast `ByString`.
+
+Unlike `makeEthRPCCall`, the argument list does not require a Option, and so can be freely created with no additional casts.
+
+The trailing string is the Ethereum 'value' argument, used in `Payable` functions to transmit Eth to a function. Non-0 values should be specified in hexadecimal, and are denominated in **wei**. 
+
+A check is performed during call construction and will return `ValueToNonPayableFunctionError` if a non-0 value is passed to a function whose state mutability is `Nonpayable`. Similarly, a warning will be emitted when a 0 value is sent to a `Payable` function, but it will be sent anyway, as this may be intended.
+
+```fsharp
+// load a deployed contract from the blockchain
+let constants = createDefaultConstants "0x2268b96e204379ee8366505c344ebe5cc34d3a46" 
+let deployed = loadDeployedContract keccakDigest testContractAddress RINKEBY testContractABI |> bindDeployedContract |> List.head
+
+makeEthCall web3c constants deployed ("mintToken" |> ByString) [] "0"
+|> monitorTransaction monitor
+|> ignore
+```
+might yield
+
+```
+Transaction receipt: { blockHash =
+   "0x9701b56960d5b002fba16e7b30e8fe8f37fbbbd5daa76c4ee36e70f5d8dae1e6"
+  blockNumber = "0x9ee7e2"
+  contractAddress = Some "null"
+  cumulativeGasUsed = "0xabcd34"
+  effectiveGasPrice = "0x3b9aca0a"
+  from = "0x2268b96e204379ee8366505c344ebe5cc34d3a46"
+  gasUsed = "0xac59"
+  logs = []
+  logsBloom =
+   "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000<SNIP>"
+  status = "0x1"
+  toAddr = ""0x1a4bbe1d61b88c883a110d78105d98d683871c74""
+  transactionHash =
+   "0xb2b50ef8208928dafedc83afef0c9fe2a6a4cf5805db64f073671ab4cb7fee45"
+  transactionIndex = "0x33"
+  tType = "0x2" }
+```
+
+### `makeEthCall`
+
+**Signature:** `Web3Connection -> ContractConstants -> DeployedContract -> FunctionIndicator -> EVMDatatype list -> Result<CallResponses,Web3Error>`
+
+This function is nearly identical to `makeEthTxn`, differing only in signature (no 'value' passed, as EVM functions with `Pure` or `View` state mutability cannot be `Payable`) and the actual RPC call made (`eth_call`)
+
+```fsharp
+// Demonstrating referencing a function other than ByString
+let byFunctionHash = ("0x035dee5e" |> wrapFunctionHash)
+let seeNothing0 = findFunction byFunctionHash deployed |> List.head
+
+makeEthCall web3c constants deployed seeNothing0 []
+|> ignore
+```
+
+might yield
+
+```
+Call successful, got: "0x0000000000000000000000002268b96e204379ee8366505c344ebe5cc34d3a46"
 ```
