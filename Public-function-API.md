@@ -119,3 +119,58 @@ Transaction receipt: { blockHash =
   tType = "0x2"
   isNull = false }
 ```
+
+# ContractFunctions
+
+### `wrapFunctionHash` `wrapFunctionInputs` `wrapFunctionMutability`
+
+**Signature:** `string -> FunctionSearchTerm` and `StateMutability -> FunctionSearchTerm`
+
+Intended as convenience functions for wrapping items used in `findFunction`. `findFunction` depends on typed arguments to work, and these ease the creation of those typed search inputs.
+
+```fsharp
+"(uint256,address[])" |> wrapFunctionInputs
+"0x5f68bbc1" |> wrapFunctionHash
+Pure |> wrapFunctionMutability
+```
+
+### `loadDeployedContract`
+
+**Signature:** `Keccak -> string -> string -> ABI -> Result<DeployedContract,Web3Error>`
+
+Creates a representation of a deployed Solidity/Vyper contract for use with Web3.fs. The call functions depend on referencing a deployed contract in order to determine what address to interact with, what function, and what arguments. The contract also contains references to Events and Errors. Please see the Types entry for `DeployedContract` for more details.
+
+This function is best paired with `bindDeployedContract`, which returns a list of successfully imported/parsed contracts. Most invocations will also include a `List.head` in order to grab the assumed existing only result.
+
+**At this time, Web3.fs doesn't support websocket connections to RPCs, and so interacting with Events is not supported.**
+
+```fsharp
+// Create a keccak digest object
+let digest = newKeccakDigest
+
+let testContractAddress = "0x1a4bbe1d61b88c883a110d78105d98d683871c74"
+let deployed = loadDeployedContract digest testContractAddress RINKEBY testContractABI 
+|> bindDeployedContract 
+|> List.head
+```
+
+### `prepareUndeployedContract`
+
+**Signature:** `Keccak -> RawContractBytecode -> EVMDatatype list option -> string -> ABI -> Result<UndeployedContract,Web3Error>`
+
+Creates an `UndeployedContract` record, representing a Solidity/Vyper contract ready to be deployed to Ethereum. This record is used with `deployEthContract` to perform the deployment transaction.
+
+```fsharp
+// ABI, may be a string as shown here, or it can be pulled from a file on disk
+let testContractABI =
+  """[{"inputs":[{"internalType":"address","name":"aa","type":"address"}] ... """ |> ABI
+
+// Retrieve the bytecode, here from a file. This is the normal json output of `solc` or remix, etc.
+let testContractBytecode =
+  returnBytecodeFromFile """C:\Users\user\Contract.json"""
+
+// RINKEBY and ETH constants are already defined. Otherwise, use a hexadecimal chainId, "0x02" or similar. Constructor
+// arguments if present should be [EVMDatatype] |> Some
+let contract = prepareUndeployedContract keccakDigest testContractBytecode None RINKEBY testContractABI
+
+```
