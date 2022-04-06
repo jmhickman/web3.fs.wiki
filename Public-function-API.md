@@ -299,3 +299,42 @@ prepareUndeployedContract keccakDigest testContractBytecode None RINKEBY testCon
 |> monitorTransaction monitor
 |> ignore
 ```
+
+# ReceiptManager
+
+### `createReceiptMonitor`
+
+**Signature:** (HttpRPCMessage -> Result<RPCResult.Root,Web3Error>) -> EthTransactionHash -> Result<CallResponses,Web3Error>
+
+Much like the `createWeb3Connection` function, this returns a partially applied function ready to receive an `EthTransactionHash` and return a Result<>. The `Monitor` will set up a polling Http RPC call to the node, firing every 15 seconds, checking to see if a submitted Ethereum transaction has been included in a block. Once it returns it will log the contents of the included transaction to the console.
+
+As can be inferred from the signature and preceding examples, this function is intended to be pipelined with other functions using the `monitorTransaction` Result binder.
+
+```fsharp
+contractTransaction doNothing0 [Address "0x2268b96e204379ee8366505c344ebe5cc34d3a46"] "0"
+|> monitorTransaction monitor
+|> ignore
+```
+
+# ABIFunctions
+
+### `boundsCheck`
+
+**Signature:** `EVMTypeSignaling -> string -> bool`
+
+In order to keep Web3.fs simple in construction, it avoids the use of reflection. An unfortunate result of this is that properly typed representations of the EVM's numeric datatypes aren't easily constructed. Technically, the EVM supports any signed/unsigned integer whose size is `sz % 8 = 0`. This would quickly inflate to a preposterous quantity of types, bloating the library. As a result, a selection of numeric sizes has been selected, and this function allows an input to be tested to see if it is in-bounds of the signaled type. If the result is `true`, then the value can be included in the arguments to a function that is bounded by that type without worry of an overflow/underflow.
+
+For example, if the canonical representation of the EVM function is `someFunction(uint8,address,int256[])`, the user can use `boundsCheck EVMUint8 "123"` and see that the result was `true`. 
+
+This is of limited utility when the library user is directly constructing arguments. However, it can be more useful if the inputs to the `boundsCheck` are coming from outside the domain, such as with console input, HTML form data, POST body, etc.
+
+```fsharp
+let someInput = getSomeInput form1
+// someInput eval: "68442"
+match boundsCheck EVMUint16 someInput with
+| false -> returnUIError "Quantity too large or less than 0" |> Error
+| true -> doSomethingElse |> Ok
+//false
+```
+
+### 
