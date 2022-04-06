@@ -351,3 +351,12 @@ Address "0xe5c511f44de51360941ec26eaa6f137aa214d837" |> unwrapEVMValue
 ### `returnOutputAsEVMDatatypes`
 
 **Signature:** `DeployedContract -> FunctionIndicator -> string -> EVMDatatype list`
+
+The EVM returns data in the form of a long hexadecimal string. While the skilled can read this, it is more useful to decompose the hex string back into Web3.fs' type system for further use. This function performs this task, using the contract the call was made against and the function that was called, along with the raw hexadecimal string response. The result conforms to the **Web3.fs** representation of the output for the given function. 
+
+This is an important distinction; because of the concessions made to numeric types, **all of those outputs will be typed to 256 bits (32 bytes) wide, even if the canonical representation is smaller.** The Contract retains the canonical representation of all inputs and outputs, and that can be consulted when the real width of the numerics needs to be used.
+
+```fsharp
+returnOutputAsEVMDatatypes contract someFunction1 "0x0000000000000000000000005B38Da6a701c568545dCfcB03FcB875f56beddC40000000000000000000000005B38Da6a701c568545dCfcB03FcB875f56beddC4"
+// AddressArraySz ["0x5B38Da6a701c568545dCfcB03FcB875f56beddC4"; "0x5B38Da6a701c568545dCfcB03FcB875f56beddC4"]
+```
