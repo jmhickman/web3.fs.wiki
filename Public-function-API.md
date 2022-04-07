@@ -354,7 +354,7 @@ Address "0xe5c511f44de51360941ec26eaa6f137aa214d837" |> unwrapEVMValue
 
 The EVM returns data in the form of a long hexadecimal string. While the skilled can read this, it is more useful to decompose the hex string back into Web3.fs' type system for further use. This function performs this task, using the contract the call was made against and the function that was called, along with the raw hexadecimal string response. The result conforms to the **Web3.fs** representation of the output for the given function. 
 
-This is an important distinction; because of the concessions made to numeric types, **all of those outputs will be typed to 256 bits (32 bytes) wide, even if the canonical representation is smaller.** The Contract retains the canonical representation of all inputs and outputs, and that can be consulted when the real width of the numerics needs to be used.
+This is an important distinction; because of the concessions made to numeric types, **all of those outputs will be typed to 256 bits (32 bytes) wide, even if the canonical representation is smaller.** The `DeployedContract` retains the canonical representation of all inputs and outputs, and that can be consulted when the real width of the numerics needs to be used.
 
 ```fsharp
 returnOutputAsEVMDatatypes contract someFunction1 "0x0000000000000000000000005B38Da6a701c568545dCfcB03FcB875f56beddC40000000000000000000000005B38Da6a701c568545dCfcB03FcB875f56beddC4"
@@ -365,7 +365,7 @@ returnOutputAsEVMDatatypes contract someFunction1 "0x0000000000000000000000005B3
 
 **Signature:** `string -> ContractConstants`
 
-This function is a shorthand way to generate a `ContractConstants` record, requiring only the address used as the 'from' in many Ethereum calls. The rest of the `ContractConstants` fields can be modified with the usual `with` keyword. The function was signatured this way in order to keep the invocation brief. Please see the `ContractConstants` type entry for more information.
+This function is a shorthand way to generate a `ContractConstants` record, requiring only the address used as the 'from' in many Ethereum calls. The rest of the `ContractConstants` fields can be modified normally using `with`. Please see the `ContractConstants` type entry for more information on the other fields.
 
 ```fsharp 
 let constants = createDefaultConstants "0x2268b96e204379ee8366505c344ebe5cc34d3a46"
