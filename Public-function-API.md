@@ -370,3 +370,70 @@ This function is a shorthand way to generate a `ContractConstants` record, requi
 ```fsharp 
 let constants = createDefaultConstants "0x2268b96e204379ee8366505c344ebe5cc34d3a46"
 ```
+
+# Helpers
+
+### `findFunction`
+
+**Signature:** `DeployedContract -> FunctionSearchTerm -> FunctionIndicator list`
+
+This function is used internally by the library during call/txn construction to reference a specific EVM function out of a `DeployedContract.` That function's properties are then used to build the call.
+
+This function can also be useful for library consumers to partially apply or bind values to specific contract functions. To interrogate a project, one could map over the functions from a set of contracts while also mapping over a set of desired terms or signatures, pulling out specific matching EVMFunctions, state mutability, etc. 
+
+**A matching `findEvent` will be added to the library once the underlying functionality has been patched in.**
+
+```fsharp
+let doNothing0 = findFunction (Name "doNothing0") deployed |> List.head
+let seeNothing0 = findFunction ("0x035dee5e" |> wrapFunctionHash) deployed |> List.head
+```
+
+### `bindDeployedcontract`
+
+**Signature:** `Result<'a,'b> -> 'a list`
+
+Technically a generic, it is intended to be used after calling `loadDeployedContract` to retrieve a list of the imported contracts, or return an empty list. If there is some doubt about the successful import of a contract's ABI, this list should be tested for contents (or `List.tryHead` used) before blindly calling `List.head`.
+
+### `prepend0x` `strip0x`
+
+**Signature:** `string -> string`
+
+Mostly used internally by the library, these are exposed for convenience to consumers. `prepend0x` will prepend `0x` to a string **that lacks it**. Otherwise, the string is returned unmodified.
+
+Similarly, `strip0x` will remove the hexadecimal indentifier **if present**. 
+
+### `bigintToHex`
+
+**Signature:** `string -> string`
+
+A somewhat misleading name, this function takes a large integer **in string form** and parses it into a `BigInteger`, and then uses the `ToString()` formatter to emit it as a hexadecimal string. Contains no error checking, so don't feed it weird representations of numbers. Call it manually if you must use those formattings.
+
+### `hextoBigInt`
+
+**Signature:** `string -> BigInteger`
+
+Takes a hexadecimal representation of an integer and returns the corresponding `BigInteger`. Contains no error checking, so have a care for what you feed into it. Specifically, the EVM uses two's compliment values, so note when leading 0's may be needed, or else you might get an very unexpected value.
+
+### `convertWeiToEth`
+
+**Signature:** `BigInteger -> string`
+
+Returns an amount of wei as represented in Eth units, as a string. Since the EVM doesn't deal in 'Eth' units, this is mostly for printing/display purposes to users, and not for manipulating values for contracts. Typically would be paired with `hexToBigInt` to get the quantities right out of return values.
+
+### `convertEthToWei`
+
+**Signature:** `string -> BigInteger`
+
+Returns the quantity of wei represented by the string of Eth units. Commonly paired with `bigintToHex` to create a wei value from user input (which isn't typically in wei). 
+
+### `newKeccakDigest`
+
+**Signature:** `Keccak`
+
+Simple alias for `Keccak(KeccakBittype.K256)` from the Sha3Core library.
+
+### `returnBytecodeFromFile`
+
+Signature: `string -> RawContractBytecode`
+
+Takes in a file path as a string, and does the work of extracting the bytecode from a typical 'solc' .json file. This is done using a Type Provider trained on a sample of such a .json file. 
