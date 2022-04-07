@@ -270,7 +270,7 @@ This function is nearly identical to `makeEthTxn`, differing only in signature (
 ```fsharp
 // Demonstrating referencing a function other than ByString
 let byFunctionHash = ("0x035dee5e" |> wrapFunctionHash)
-let seeNothing0 = findFunction byFunctionHash deployed |> List.head
+let seeNothing0 = findFunction deployed byfunctionHash |> List.head
 
 makeEthCall web3c constants deployed seeNothing0 []
 |> ignore
