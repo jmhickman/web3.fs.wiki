@@ -87,7 +87,7 @@ Other than than, the types themselves are largely strings, with some exceptions.
 // ((address, uint8, uint256[])[], string)
 [TupleArray[
     Tuple[Address "0x2268b96e204379ee8366505c344ebe5cc34d3a46", Uint256 "50"; Uint256Array[]];
-    Tuple[Address "0x2268b96e204379ee8366505c344ebe5cc34d3a46", Uint256 "10"; Uint256Array["5";"10]];
+    Tuple[Address "0x2268b96e204379ee8366505c344ebe5cc34d3a46", Uint256 "10"; Uint256Array["5";"10"]];
     Tuple[Address "0x2268b96e204379ee8366505c344ebe5cc34d3a46", Uint256 "250"; Uint256Array["500000000000000"]];
     ];
     String "Whoa, complex";
@@ -95,3 +95,59 @@ Other than than, the types themselves are largely strings, with some exceptions.
 // bools use actual boolean values
 [Bool true]
 ```
+
+### EVMTypeSignaling
+
+**Type:** Discriminated Union of cases used with the `boundsCheck` function.
+
+### EthAddress
+
+A simple string alias. The EVM `address` indicated is tested for validity later in the pipeline, but not here at the type.
+
+### EthTransactionHash
+
+A simple string alias. The EVM returns this value when a transaction has been submitted to the blockchain, and is pending. It is a permanent reference to the transaction, even after inclusion into a block.
+
+### EthMethod
+
+**Type:** Discriminated Union of cases used to signal a desired `eth_` call to make against the RPC.
+
+When using `makeEthRPCCall`, cases from this union are used to indicate the desired call. 
+
+While Filter cases are present, they are not currently 'hooked up' in the library and will fail. Web3.fs must support WebSocket RPC connections for these calls to make sense.
+
+Web3.fs does not handle 'accounts' functionality, believing instead this is best left to external signers like [Truffle Dashboard](https://trufflesuite.com/blog/introducing-truffle-dashboard/) or [Frame](https://frame.sh). As such, 'Sign' and 'SignTransaction' are not handled internally and are passed through to the signer in use. _As of this writing, Frame also does not support `eth_signTransaction`. It is hoped this will be rectified at a later date._
+
+Because of naming conflicts, `EthMethod` cases require qualified access. 
+
+```fsharp
+EthMethod.GetBalance
+EthMethod.GetTransactionReceipt
+```
+
+### Web3Error
+
+**Type:** Mixed Discriminated Union of cases and strings
+
+```
+// Indicates malformed ABI json, or non-compliant ABI representation.
+ContractParseFailure 
+// Failure of the library to connect with the RPC
+ConnectionError
+// The inputs to RPC calls go through basic checks for correctness. In this case, 
+// the 'data' field's inputs fell outside of the regex and the call is aborted.
+DataValidatorError
+// An error kicked up from the FsHttp library, for a variety of potential reasons. Try again.
+HttpClientError
+// Malformed or unexpected response from the RPC
+RPCResponseError
+// Not an error the user should usually see, used to indicate a need to wait and re-poll the RPC when
+// waiting for a transaction to be included in the chain. May come back from other RPC calls however.
+RPCNullResponse
+// The user attempted to send value to a function whose state mutability isn't Payable
+ValueToNonPayableFunctionError
+// The address supplied doesn't meet the criteria for a valid Eth address. Note, this is not a 
+// CRC check, but a basic length/character check.
+EthAddressError
+```
+
